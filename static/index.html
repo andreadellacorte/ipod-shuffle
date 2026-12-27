@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPod shuffle</title>
+<style>
+  :root {
+    --bg: #f4f4f2; --panel: #ffffff; --ink: #1c1c1e; --muted: #6e6e73; --line: #e3e3e0;
+    --accent: #2f6fde; --ok: #2e8b57; --warn: #c9781a; --bad: #c0392b; --chip: #efefec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --panel: #1e1e21; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33;
+            --accent: #6a9bff; --ok: #4cbf83; --warn: #e8a24a; --bad: #ef6b5b; --chip: #2a2a2f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 110px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 14px 20px; }
+  .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .device { display: flex; align-items: center; gap: 12px; }
+  .shuffle { width: 30px; height: 40px; border-radius: 6px; background: linear-gradient(160deg,#e9e9ec,#c8c8cd); position: relative; box-shadow: inset 0 0 0 1px #0002; }
+  .shuffle::after { content: ""; position: absolute; left: 7px; top: 12px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #8e8e93; }
+  h1 { font-size: 17px; margin: 0; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .space { flex: 1; min-width: 220px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .space .sub { margin-top: 4px; display: flex; justify-content: space-between; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .stats { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+  .chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
+  .tools { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  input[type=search] { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); width: 220px; }
+  label.toggle { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; }
+  main .wrap { padding-top: 6px; }
+  #drop { border: 2px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center; color: var(--muted); margin: 12px 0; transition: .15s; }
+  #drop.over { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  #uploads { margin: 0 0 10px; }
+  .up { display: flex; gap: 10px; font-size: 12px; padding: 4px 0; color: var(--muted); }
+  .up .st { margin-left: auto; } .up.ok .st { color: var(--ok); } .up.err .st { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; background: var(--panel); }
+  tr:last-child td { border-bottom: 0; }
+  tr.playing td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  tr.missing td.title::after { content: " "; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  td.art { width: 46px; padding-right: 0; }
+  .thumb { width: 36px; height: 36px; border-radius: 4px; background: var(--chip); display: grid; place-items: center; color: var(--muted); font-size: 16px; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .t { font-weight: 550; } .t.untagged { font-weight: 400; color: var(--muted); font-style: italic; }
+  .a { color: var(--muted); font-size: 12px; }
+  .badge { font-size: 11px; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+  .badge.in { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .badge.out { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  td.act { white-space: nowrap; text-align: right; }
+  td.act button { padding: 4px 8px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  footer.player { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); z-index: 6; }
+  footer .wrap { display: flex; align-items: center; gap: 14px; padding: 10px 20px; }
+  .np-art { width: 64px; height: 64px; border-radius: 6px; background: var(--chip); overflow: hidden; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+  .np-art img { width: 100%; height: 100%; object-fit: cover; }
+  .np-artist { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; flex: none; background: var(--chip); display: none; }
+  .np-artist img { width: 100%; height: 100%; object-fit: cover; }
+  .np-text { min-width: 160px; flex: 0 1 260px; overflow: hidden; }
+  .np-text .t, .np-text .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  audio { flex: 1; min-width: 200px; }
+  .modal-bg { position: fixed; inset: 0; background: #0007; display: none; place-items: center; z-index: 10; }
+  .modal-bg.show { display: grid; }
+  .modal { background: var(--panel); border-radius: 12px; padding: 20px; width: min(420px, 92vw); box-shadow: 0 10px 40px #0005; }
+  .modal h2 { margin: 0 0 8px; font-size: 16px; }
+  .modal p { margin: 0 0 16px; color: var(--muted); }
+  .modal .row { display: flex; justify-content: flex-end; gap: 8px; }
+  #toast { position: fixed; right: 20px; bottom: 100px; display: flex; flex-direction: column; gap: 8px; z-index: 11; }
+  .toast { background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 8px; max-width: 420px; font-size: 13px; box-shadow: 0 4px 20px #0004; }
+  .toast.err { background: var(--bad); color: #fff; }
+  .notice { background: color-mix(in srgb, var(--warn) 14%, var(--panel)); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="device">
+        <div class="shuffle" aria-hidden="true"></div>
+        <div><h1 id="devname">iPod shuffle</h1><div class="sub" id="mount">…</div></div>
+      </div>
+      <div class="space">
+        <div class="bar"><div id="usedbar" style="width:0"></div></div>
+        <div class="sub"><span id="used">…</span><span id="free">…</span></div>
+      </div>
+      <button id="rebuild" title="Rewrite iTunesSD from the files on the iPod">Rebuild database</button>
+      <label class="btn" for="pick">Upload songs…</label>
+      <input id="pick" type="file" multiple accept=".mp3,.m4a,.flac,.ogg,.oga,.opus,.wav,audio/*" hidden>
+    </div>
+    <div class="stats">
+      <span class="chip" id="c-files">… files</span>
+      <span class="chip ok" id="c-in">… in iTunesSD</span>
+      <span class="chip warn" id="c-out" hidden>… not in iTunesSD</span>
+      <span class="chip" id="c-format" hidden></span>
+      <div class="tools">
+        <label class="toggle"><input type="checkbox" id="onlymissing"> only not in iTunesSD</label>
+        <input type="search" id="q" placeholder="Search title, artist, album">
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div id="notice"></div>
+    <div id="drop">Drop songs here to copy them to the iPod: MP3 and AAC (.m4a) go on as they are; FLAC, OGG, Opus and WAV are converted to MP3.</div>
+    <div id="uploads"></div>
+    <table>
+      <thead><tr>
+        <th></th>
+        <th data-k="title">Title</th>
+        <th data-k="album">Album</th>
+        <th data-k="duration" class="num">Time</th>
+        <th data-k="size" class="num">Size</th>
+        <th data-k="db_index">iTunesSD</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<footer class="player">
+  <div class="wrap">
+    <div class="np-art" id="np-art">♪</div>
+    <div class="np-artist" id="np-artist" title="Artist photo"></div>
+    <div class="np-text"><div class="t" id="np-title">Nothing playing</div><div class="a" id="np-sub">Click ▶ on a song</div></div>
+    <button id="prev" title="Previous">⏮</button>
+    <button id="next" title="Next">⏭</button>
+    <audio id="audio" controls preload="none"></audio>
+  </div>
+</footer>
+<div class="modal-bg" id="modal"><div class="modal">
+  <h2 id="m-title">Delete song?</h2>
+  <p id="m-text"></p>
+  <div class="row"><button id="m-cancel">Cancel</button><button class="primary" id="m-ok" style="background:var(--bad);border-color:var(--bad)">Delete</button></div>
+</div></div>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+let tracks = [], status = {}, sortKey = "db_index", sortDir = 1, current = null, view = [];
+
+const fmtMB = b => (b / 1e6).toFixed(1) + " MB";
+const fmtTime = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const title = t => t.title || t.file;
+
+function toast(msg, err) {
+  const d = document.createElement("div");
+  d.className = "toast" + (err ? " err" : ""); d.textContent = msg;
+  $("#toast").append(d); setTimeout(() => d.remove(), err ? 9000 : 5000);
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+async function load() {
+  try {
+    status = await api("/api/status");
+    renderStatus();
+    if (!status.present) { tracks = []; renderRows(); return; }
+    tracks = (await api("/api/tracks")).tracks;
+    renderRows();
+  } catch (e) { toast("Could not load: " + e.message, true); }
+}
+
+function renderStatus() {
+  $("#mount").textContent = status.mount + (status.present ? "" : " — not mounted");
+  const n = $("#notice"); n.innerHTML = "";
+  if (!status.present) {
+    n.innerHTML = `<div class="notice">The iPod isn't mounted at <b>${esc(status.mount)}</b>. Plug it in, then reload. (Or start the applet with <code>--mount</code>.)</div>`;
+    ["#rebuild"].forEach(s => $(s).disabled = true);
+    return;
+  }
+  $("#rebuild").disabled = false;
+  const used = status.total - status.free;
+  $("#usedbar").style.width = (100 * used / status.total).toFixed(1) + "%";
+  $("#used").textContent = fmtMB(used) + " used of " + fmtMB(status.total);
+  $("#free").textContent = fmtMB(status.free) + " free";
+  $("#c-files").textContent = status.files + " files";
+  $("#c-in").textContent = (status.files - status.db_missing) + " in iTunesSD";
+  $("#c-out").hidden = !status.db_missing;
+  $("#c-out").textContent = status.db_missing + " not in iTunesSD (won't play on the iPod)";
+  const f = $("#c-format");
+  f.hidden = false;
+  if (status.format_problems.length) { f.className = "chip warn"; f.textContent = "iTunesSD: " + status.format_problems.length + " differences from rebuild_db.py"; f.title = status.format_problems.join("\n"); }
+  else { f.className = "chip ok"; f.textContent = "iTunesSD format matches rebuild_db.py"; f.title = ""; }
+  if (status.db_missing || status.db_stale)
+    n.innerHTML = `<div class="notice">${status.db_missing} file(s) on the iPod aren't in iTunesSD${status.db_stale ? `, and ${status.db_stale} entr(y/ies) point to missing files` : ""}. <b>Rebuild database</b> to fix it.</div>`;
+}
+
+function renderRows() {
+  const q = $("#q").value.trim().toLowerCase(), only = $("#onlymissing").checked;
+  view = tracks.filter(t => (!only || !t.in_db) &&
+    (!q || [t.title, t.artist, t.album, t.file].join(" ").toLowerCase().includes(q)));
+  view.sort((a, b) => {
+    let x = a[sortKey], y = b[sortKey];
+    if (sortKey === "title") { x = title(a).toLowerCase(); y = title(b).toLowerCase(); }
+    if (sortKey === "album") { x = (a.artist + " " + a.album + " " + String(a.track).padStart(3, "0")).toLowerCase(); y = (b.artist + " " + b.album + " " + String(b.track).padStart(3, "0")).toLowerCase(); }
+    if (sortKey === "db_index") { x = x ?? 1e9; y = y ?? 1e9; }
+    return (x > y ? 1 : x < y ? -1 : 0) * sortDir;
+  });
+  const tb = $("#rows");
+  if (!view.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">${tracks.length ? "No songs match." : "No songs."}</td></tr>`; return; }
+  tb.innerHTML = view.map((t, i) => `
+    <tr data-i="${i}" class="${t.in_db ? "" : "missing"} ${current && current.path === t.path ? "playing" : ""}">
+      <td class="art"><div class="thumb">${t.artist && t.album || t.embedded_art ? `<img loading="lazy" alt="" src="/api/art/track?path=${encodeURIComponent(t.path)}" onerror="this.remove()">` : ""}</div></td>
+      <td class="title"><div class="t ${t.title ? "" : "untagged"}">${esc(title(t))}</div><div class="a">${esc(t.artist || "Unknown artist")}</div></td>
+      <td><div>${esc(t.album || "—")}</div><div class="a">${esc([t.year, t.codec && t.codec.toUpperCase(), t.bitrate ? Math.round(t.bitrate / 1000) + " kbps" : ""].filter(Boolean).join(" · "))}</div></td>
+      <td class="num">${fmtTime(t.duration)}</td>
+      <td class="num">${fmtMB(t.size)}</td>
+      <td>${t.in_db ? `<span class="badge in" title="${esc(t.file)}">#${t.db_index + 1}</span>` : `<span class="badge out" title="${esc(t.file)}">missing</span>`}</td>
+      <td class="act"><button data-play="${i}" title="Play">▶</button> <button class="danger" data-del="${i}" title="Delete from the iPod">✕</button></td>
+    </tr>`).join("");
+}
+
+function play(t) {
+  current = t;
+  const a = $("#audio");
+  a.src = "/api/audio?path=" + encodeURIComponent(t.path);
+  a.play().catch(e => toast("Playback failed: " + e.message, true));
+  $("#np-title").textContent = title(t);
+  $("#np-sub").textContent = [t.artist, t.album].filter(Boolean).join(" — ") || t.file;
+  const art = $("#np-art"); art.innerHTML = "♪";
+  if ((t.artist && t.album) || t.embedded_art) {
+    const img = new Image(); img.alt = ""; img.onload = () => { art.innerHTML = ""; art.append(img); };
+    img.src = "/api/art/track?path=" + encodeURIComponent(t.path);
+  }
+  const ph = $("#np-artist"); ph.style.display = "none"; ph.innerHTML = "";
+  if (t.artist) {
+    const img = new Image(); img.alt = t.artist; img.onload = () => { ph.append(img); ph.style.display = "block"; ph.title = t.artist + " (Wikimedia Commons)"; };
+    img.src = "/api/art/artist?name=" + encodeURIComponent(t.artist);
+  }
+  renderRows();
+}
+function step(d) {
+  if (!view.length) return;
+  const i = current ? view.findIndex(t => t.path === current.path) : -1;
+  play(view[(i + d + view.length) % view.length]);
+}
+$("#audio").addEventListener("ended", () => step(1));
+$("#next").onclick = () => step(1);
+$("#prev").onclick = () => step(-1);
+
+$("#rows").addEventListener("click", e => {
+  const p = e.target.closest("[data-play]"), d = e.target.closest("[data-del]");
+  if (p) play(view[+p.dataset.play]);
+  if (d) confirmDelete(view[+d.dataset.del]);
+});
+
+function confirmDelete(t) {
+  $("#m-text").innerHTML = `<b>${esc(title(t))}</b>${t.artist ? " by " + esc(t.artist) : ""} will be removed from the iPod (${esc(t.file)}) and from its database. This can't be undone.`;
+  $("#modal").classList.add("show");
+  $("#m-ok").focus();
+  $("#m-ok").onclick = async () => {
+    $("#modal").classList.remove("show");
+    try {
+      if (current && current.path === t.path) { $("#audio").pause(); $("#audio").removeAttribute("src"); }
+      const r = await api("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.path }) });
+      toast(`Deleted “${title(t)}”. iTunesSD now lists ${r.rebuild.tracks} songs.`);
+      load();
+    } catch (e) { toast("Delete failed: " + e.message, true); }
+  };
+}
+$("#m-cancel").onclick = () => $("#modal").classList.remove("show");
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").classList.remove("show"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.remove("show"); });
+
+$("#rebuild").onclick = async () => {
+  const b = $("#rebuild"); b.disabled = true; b.textContent = "Rebuilding…";
+  try {
+    const r = await api("/api/rebuild", { method: "POST" });
+    toast(`iTunesSD rebuilt: ${r.tracks} songs. Format ${r.format_matches_rebuild_db ? "matches" : "DIFFERS from"} rebuild_db.py.` + (r.backups_made.length ? " Originals backed up first." : ""), !r.format_matches_rebuild_db);
+  } catch (e) { toast("Rebuild failed: " + e.message, true); }
+  b.disabled = false; b.textContent = "Rebuild database";
+  load();
+};
+
+async function uploadFiles(files) {
+  let freeLeft = status.free - 2 * 1024 * 1024;
+  for (const f of files) {
+    const row = document.createElement("div"); row.className = "up";
+    row.innerHTML = `<span>${esc(f.name)}</span><span>${fmtMB(f.size)}</span><span class="st">uploading…</span>`;
+    $("#uploads").prepend(row);
+    const st = row.querySelector(".st");
+    const ext = f.name.toLowerCase().split(".").pop();
+    if ((ext === "mp3" || ext === "m4a") && f.size > freeLeft) {
+      row.classList.add("err"); st.textContent = `refused: needs ${fmtMB(f.size)}, only ${fmtMB(Math.max(0, freeLeft))} free`; continue;
+    }
+    try {
+      const r = await api("/api/upload", { method: "POST", headers: { "X-Filename": encodeURIComponent(f.name), "Content-Type": "application/octet-stream" }, body: f });
+      freeLeft -= r.size;
+      row.classList.add("ok"); st.textContent = `on the iPod as ${r.path.split("/Music/")[1]}${r.converted ? " (converted to MP3)" : ""}, iTunesSD: ${r.rebuild.tracks} songs`;
+    } catch (e) { row.classList.add("err"); st.textContent = e.message; }
+  }
+  load();
+}
+$("#pick").onchange = e => { uploadFiles([...e.target.files]); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || !e.relatedTarget) drop.classList.remove("over"); }));
+document.addEventListener("drop", e => { if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]); });
+
+$("#q").oninput = renderRows;
+$("#onlymissing").onchange = renderRows;
+document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+  const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; renderRows();
+});
+load();
+</script>
+</body>
+</html>
